@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<title>D算牌法 回測版</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+body{
+  font-family: Arial;
+  background:#111;
+  color:#fff;
+  margin:10px;
+}
+input,button{
+  font-size:18px;
+  padding:6px;
+  margin:3px;
+}
+button{
+  background:#333;
+  color:#fff;
+  border:none;
+}
+#history{
+  font-size:14px;
+  margin-top:10px;
+}
+.win{color:#0f0;}
+.lose{color:#f00;}
+.tie{color:#ffa500;}
+</style>
+</head>
+<body>
+
+<h2>D算牌法 回測</h2>
+
+閒點數:
+<input id="p" type="number" min="0" max="9">
+
+莊點數:
+<input id="b" type="number" min="0" max="9">
+
+<button onclick="addRound()">送出</button>
+<button onclick="reset()">重置</button>
+
+<h3 id="predict">預測：-</h3>
+<h3 id="rate">勝率：-</h3>
+
+<div id="history"></div>
+
+<script>
+let lastPredict = null;
+let data = [];
+let win=0, lose=0;
+
+function getPredict(p,b){
+  if(p===b) return "觀望";
+
+  let diff = Math.abs(p-b);
+  let big = p>b ? "閒" : "莊";
+
+  if([1,2,5].includes(diff)){
+    return big;
+  }
+  if([3,4,6].includes(diff)){
+    return big==="閒"?"莊":"閒";
+  }
+  if([7,8,9].includes(diff)){
+    return big==="閒"?"莊":"閒";
+  }
+  return "觀望";
+}
+
+function addRound(){
+  let p = parseInt(document.getElementById("p").value);
+  let b = parseInt(document.getElementById("b").value);
+
+  if(isNaN(p)||isNaN(b)) return;
+
+  let result;
+  if(p>b) result="閒";
+  else if(b>p) result="莊";
+  else result="和";
+
+  // 判斷上一局預測
+  let text="";
+  if(lastPredict){
+    if(lastPredict==="觀望"){
+      text="⚠️";
+    }else if(result==="和"){
+      text="和";
+    }else if(lastPredict===result){
+      text="準";
+      win++;
+    }else{
+      text="失敗";
+      lose++;
+    }
+  }
+
+  // 計算新預測
+  let predict = getPredict(p,b);
+
+  data.unshift(`閒${p} 莊${b} → ${result} ｜預測:${lastPredict||"-"} → <span class="${text==="準"?"win":text==="失敗"?"lose":"tie"}">${text}</span>`);
+
+  document.getElementById("history").innerHTML = data.slice(0,20).join("<br>");
+
+  // 勝率
+  let total = win+lose;
+  let rate = total? ((win/total)*100).toFixed(1)+"%":"-";
+
+  document.getElementById("rate").innerText = `勝率：${rate} (${win}/${total})`;
+
+  document.getElementById("predict").innerText = `預測：${predict}`;
+
+  lastPredict = predict;
+
+  document.getElementById("p").value="";
+  document.getElementById("b").value="";
+}
+
+function reset(){
+  data=[];
+  win=0;
+  lose=0;
+  lastPredict=null;
+  document.getElementById("history").innerHTML="";
+  document.getElementById("rate").innerText="勝率：-";
+  document.getElementById("predict").innerText="預測：-";
+}
+</script>
+
+</body>
+</html>
